@@ -8,7 +8,6 @@ not syntax.
 - **Project:** road-damage detection on the RDD2022 Czech subset (CC BY-SA 4.0)
 - **Primary metric:** mAP@[.50:.95]; AP50 as the business headline
 - **Status:** 8 milestone stages · 24 questions · 23 reviewed correct, 1 partly correct (M5A Q1: mechanism half stated)
-- **Source:** mirrored from the Q&A artifact (`claude.ai/artifact/S1DSFi99HtkC5rKrPwsPdZ`)
 
 > Keep this file as the single source of truth in the repo. Append each new
 > milestone's questions here as the lecture continues.
