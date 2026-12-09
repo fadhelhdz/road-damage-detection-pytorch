@@ -37,6 +37,12 @@ def main(argv=None):
     ap.add_argument("--img-dir", default=None)
     ap.add_argument("--output", default=None, help="metrics JSON path")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument(
+        "--save-preds",
+        type=pathlib.Path,
+        metavar="PATH",
+        help="Save per-image predictions and targets to a PyTorch file.",
+    )
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
@@ -64,6 +70,11 @@ def main(argv=None):
     print(f"evaluating {args.checkpoint} on {args.split} "
           f"(fold={fold}, n={len(ds)}, device={device})")
     preds, targets = run_inference(model, loader, device)
+
+    if args.save_preds is not None:
+        args.save_preds.parent.mkdir(parents=True, exist_ok=True)
+        torch.save({"preds": preds, "targets": targets}, args.save_preds)
+
     metrics = compute_map(preds, targets, class_metrics=True)
 
     print(f"\n  mAP@[.50:.95] : {metrics['map']:.4f}")
