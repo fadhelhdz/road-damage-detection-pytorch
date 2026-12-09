@@ -13,11 +13,32 @@ review → validation → advanced questions → portfolio artifact).
 
 ## Milestone 5A — The evaluation system (mAP)
 
-**Status (2026-10-28):** evaluator code + known-answer tests are **built and
-committed** (steps 1–3 done). Remaining live work: run a fresh **fold-0
-baseline** on WSL, **evaluate both checkpoints**, and answer the three advanced
-questions. No fold-0 baseline exists in the repo yet (only an old Sep-17 fold-2
-run), so M5A starts from a clean training run.
+**Status (2026-10-28):** evaluator **validated** (4/4 known-answer tests pass),
+fold-0 baseline **trained** (16 epochs, RTX 3060), both checkpoints **scored**.
+Remaining: the three advanced-question answers (→ `lecture_qa.md`).
+
+#### Measured results — fold-0 val (n=485), baseline RetinaNet @512px
+
+| metric | `lowest_val_loss.pt` (epoch 2, val_loss 0.47) | `last.pt` (epoch 15, val_loss 1.42) |
+|---|---|---|
+| mAP@[.50:.95] | 0.0366 | **0.0457** |
+| AP50 | 0.1271 | **0.1317** |
+| AP75 | 0.0076 | **0.0244** |
+| D00 | 0.0717 | **0.1056** |
+| D10 | 0.0362 | **0.0420** |
+| D20 | **0.0297** | 0.0197 |
+| D40 | 0.0087 | **0.0154** |
+
+**Headline finding:** the final checkpoint has higher mAP on every aggregate
+metric *despite 3× worse val loss* — selecting by lowest val loss would have
+shipped the worse detector. This is the empirical justification for the
+select-by-mAP rule. The lone epoch-2 "win" is D20, the rarest class (~25
+instances/fold) — high-variance noise, not a real edge (cf. M3C·Q1).
+
+**Health note:** val loss bottoms at epoch 2 then rises monotonically to 1.42
+while train_loss falls to 0.048 — clear overfitting on a small single-fold set
+with no augmentation. Absolute numbers are a low baseline floor; augmentation /
+regularization are the next levers. Raw metrics in `runs/fold0/metrics_*.json`.
 
 ### 1. Learning objective
 Build a trustworthy mAP evaluator, understand mAP@[.50:.95] mathematically,
