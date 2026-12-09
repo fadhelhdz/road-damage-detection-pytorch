@@ -31,11 +31,13 @@ data/splits/*
 # Experiment tracking
 mlruns/
 runs/
+events.out.tfevents.*
 lightning_logs/
 
 # Generated reports/artifacts (keep the dir, ignore contents)
 reports/*
 !reports/.gitkeep
+!reports/fold0/
 
 # Placeholder test fixture images (regenerated on demand, see tests/test_voc.py)
 tests/fixtures/mini_voc/images/
