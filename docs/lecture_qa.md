@@ -7,7 +7,7 @@ not syntax.
 
 - **Project:** road-damage detection on the RDD2022 Czech subset (CC BY-SA 4.0)
 - **Primary metric:** mAP@[.50:.95]; AP50 as the business headline
-- **Status:** 7 milestone stages · 21 questions · all reviewed correct
+- **Status:** 8 milestone stages · 24 questions · 23 reviewed correct, 1 partly correct (M5A Q1: mechanism half stated)
 - **Source:** mirrored from the Q&A artifact (`claude.ai/artifact/S1DSFi99HtkC5rKrPwsPdZ`)
 
 > Keep this file as the single source of truth in the repo. Append each new
@@ -394,3 +394,27 @@ backward → clip → step.
 
 - **Key insight:** Loss-scaling stops fp16 underflow; you must unscale before clipping or the clip is meaningless.
 - **Reviewer:** Correct and complete — the unscale-before-clip reasoning matches `engine.py` exactly.
+
+## M5A — Evaluation results
+*fold-0 val, 485 images · epoch 2 (lowest val loss 0.471): mAP 0.0366, AP50 0.1271, AP75 0.0076 · epoch 15 (val loss 1.422): mAP 0.0457, AP50 0.1317, AP75 0.0244*
+
+### M5A · Q1 — val loss vs mAP
+**Q: Val loss was lowest at an early epoch. Which checkpoint has higher mAP? Explain a concrete mechanism by which the final epoch can have higher mAP despite worse val loss.**
+
+last.pt has higher mAP despite higher validation loss (0.0457 vs. 0.0366). RetinaNet’s validation loss includes classification and box regression over many anchors. One possible mechanism is that the final model assigns higher scores to background anchors, increasing loss, while its top-ranked detections fit the real damage more tightly. AP50 barely moved (0.127 → 0.132), while AP75 roughly tripled (0.008 → 0.024). That pattern is consistent with better localization, though the aggregate scores alone can’t establish the cause.
+
+- **Reviewer:** Correct on the direction and on the evidence: AP75 roughly tripled while AP50 moved by 0.005, so the gain is tighter boxes on the detections that are already found. The mechanism is half stated. Say why val loss can rise while AP improves: AP depends only on the *ranking* of scores and on the box overlap of the top detections, while the loss also charges for confidence on every anchor, so confident mistakes cost a lot of loss without changing the ranking much. With val loss tripling (0.471 → 1.422), over-confidence is the first hypothesis to test in the error analysis. Right to say the aggregate scores can't prove the cause.
+
+### M5A · Q2 — perfect predictions → mAP = 1.0
+**Q: "Perfect predictions → mAP = 1.0": what exactly must be true for that (scores? IoU? per class?), and why is it the right first unit test?**
+
+A clean test for mAP = 1.0 gives every ground-truth object exactly one prediction of the correct class, with an identical box and a score high enough to survive filtering. The scores can be below 1.0. Identical boxes give IoU 1.0 and pass all ten thresholds. Include at least one object from each class you want to test and keep the fixture below the evaluator’s detection cap. Each tested class should then have precision and recall of 1 at every threshold. It’s a good first unit test because the expected result is known and a failure points to the evaluation pipeline, such as box coordinates, class IDs, or matching.
+
+- **Reviewer:** Correct and complete: one exact-box, correct-class prediction per ground truth, every tested class present, and under the per-image detection cap (the 100-detection cap the epoch-2 eval hit). A known-answer test, so a failure isolates the evaluator, not the model.
+
+### M5A · Q3 — AP50 and mAP@[.5:.95] both
+**Q: Why report both AP50 and mAP@[.5:.95]? What does each tell a road-maintenance stakeholder that the other hides?**
+
+AP50 measures how well the detector finds and ranks damage when a loose box is acceptable. That can be enough to flag an area for inspection. mAP@[.5:.95] measures how well detections hold up as tighter boxes are required. That matters when inspectors need to pinpoint damage or assess its extent. AP50 can hide loose boxes, while the average can hide how much performance changes between loose and strict matching. Here, AP75 reveals an improvement that AP50 barely shows.
+
+- **Reviewer:** Correct. AP50 answers "did we find it" (triage for inspection); the strict average answers "is the box tight enough to judge extent". The fold-0 numbers are the case in point.
